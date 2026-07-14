@@ -1,0 +1,33 @@
+﻿=== Enable SSL/TLS in mongod.conf ===
+
+Target file:
+  /etc/mongod.conf
+
+Backup:
+  sudo cp /etc/mongod.conf /etc/mongod.conf.before-fresh-ssl
+
+TLS config:
+  net:
+    port: 27017
+    bindIp: 127.0.0.1,<private-ip>
+    tls:
+      mode: requireTLS
+      certificateKeyFile: /etc/mongodb/ssl/mongodb-server.pem
+      CAFile: /etc/mongodb/ssl/mongodb-ca.crt
+      allowConnectionsWithoutCertificates: false
+
+Meaning:
+  mode: requireTLS forces clients to use TLS.
+  certificateKeyFile is the server certificate plus private key.
+  CAFile is used to verify client certificates.
+  allowConnectionsWithoutCertificates: false makes client certificates mandatory.
+
+Restart:
+  sudo systemctl restart mongod
+  sudo systemctl status mongod --no-pager
+  sudo tail -n 80 /var/log/mongodb/mongod.log
+
+Rollback:
+  sudo cp /etc/mongod.conf.before-fresh-ssl /etc/mongod.conf
+  sudo systemctl restart mongod
+

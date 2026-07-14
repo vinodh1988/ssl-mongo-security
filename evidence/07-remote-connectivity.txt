@@ -1,0 +1,21 @@
+=== Remote connectivity checks from Windows ===
+
+Network check:
+  Test-NetConnection 18.61.157.150 -Port 27017
+
+If direct port is closed:
+  Open AWS security group TCP 27017 from your current public IP only.
+  Do not use 0.0.0.0/0 for MongoDB.
+
+Direct mongosh connection:
+  mongosh "mongodb://<adminUser>:<password>@18.61.157.150:27017/admin?tls=true&authSource=admin&directConnection=true&serverSelectionTimeoutMS=10000" --tlsCAFile ".\fresh-ssl-now\client-files\mongodb-ca.crt" --tlsCertificateKeyFile ".\fresh-ssl-now\client-files\windows-client.pem" --eval "db.adminCommand({ ping: 1 })"
+
+SSH tunnel fallback:
+  ssh -i D:\mongo.pem -o ExitOnForwardFailure=yes -N -L 27019:127.0.0.1:27017 ubuntu@18.61.157.150
+
+Tunnel mongosh connection:
+  mongosh "mongodb://<adminUser>:<password>@localhost:27019/admin?tls=true&authSource=admin&directConnection=true&serverSelectionTimeoutMS=10000" --tlsCAFile ".\fresh-ssl-now\client-files\mongodb-ca.crt" --tlsCertificateKeyFile ".\fresh-ssl-now\client-files\windows-client.pem" --tlsAllowInvalidHostnames --eval "db.adminCommand({ ping: 1 })"
+
+Expected:
+  Direct connection returns { ok: 1 } when security group allows port 27017.
+  Tunnel connection returns { ok: 1 } even when public 27017 is blocked.

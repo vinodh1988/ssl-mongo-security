@@ -1,0 +1,29 @@
+=== Create Windows client certificate ===
+
+Purpose:
+  Create a client certificate for mutual TLS.
+  The resulting windows-client.pem is copied to Windows and used by mongosh, Compass, and drivers.
+
+Commands:
+  cd /etc/mongodb/ssl
+  sudo openssl genrsa -out windows-client.key 4096
+  sudo openssl req -new -key windows-client.key -out windows-client.csr -subj "/C=IN/ST=Training/L=Lab/O=MongoDB Course/OU=Client/CN=windows-client"
+  sudo openssl x509 -req -in windows-client.csr -CA mongodb-ca.crt -CAkey mongodb-ca.key -CAcreateserial -out windows-client.crt -days 825 -sha256
+  sudo sh -c "cat windows-client.crt windows-client.key > windows-client.pem"
+
+Permissions:
+  sudo chown mongodb:mongodb windows-client.key windows-client.crt windows-client.csr windows-client.pem
+  sudo chmod 0600 windows-client.key windows-client.pem
+  sudo chmod 0644 windows-client.crt windows-client.csr
+
+Verify:
+  openssl x509 -in windows-client.crt -noout -subject -issuer -dates
+  openssl verify -CAfile mongodb-ca.crt windows-client.crt
+
+Copy to Windows:
+  scp -i D:\mongo.pem ubuntu@18.61.157.150:/tmp/fresh-ssl-client/mongodb-ca.crt .\fresh-ssl-now\client-files\mongodb-ca.crt
+  scp -i D:\mongo.pem ubuntu@18.61.157.150:/tmp/fresh-ssl-client/windows-client.pem .\fresh-ssl-now\client-files\windows-client.pem
+
+Important:
+  windows-client.pem contains a private key.
+  Do not commit, paste, email, or upload it.

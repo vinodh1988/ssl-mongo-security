@@ -1,0 +1,45 @@
+﻿=== Live verification results ===
+
+Host reached:
+  ssh -i D:\mongo.pem ubuntu@18.61.157.150 hostname
+  result: ip-172-31-4-11
+
+Precheck:
+  MongoDB version: v8.0.26
+  mongosh version: 2.9.2
+  OpenSSL version: 3.0.13
+  mongod service before SSL: active
+  authorization: enabled
+  original bindIp: 0.0.0.0
+  config backup: /etc/mongod.conf.before-fresh-ssl
+
+Certificates:
+  CA, server certificate, server PEM, client certificate, and client PEM were created.
+  Server certificate SAN includes:
+    DNS: ip-172-31-4-11.ap-south-2.compute.internal
+    DNS: localhost
+    IP: 18.61.157.150
+    IP: 172.31.4.11
+    IP: 127.0.0.1
+
+MongoDB restart:
+  sudo systemctl restart mongod
+  result: active (running)
+
+Local transport checks:
+  Plain local mongosh connection failed after requireTLS.
+  Local TLS client-certificate connection returned:
+    { authInfo: { authenticatedUsers: [], authenticatedUserRoles: [] }, ok: 1 }
+
+Remote transport checks from Windows:
+  Test-NetConnection 18.61.157.150 -Port 27017
+  result: TcpTestSucceeded: True
+
+  mongosh remote TLS with client certificate:
+  result:
+    { authInfo: { authenticatedUsers: [], authenticatedUserRoles: [] }, ok: 1 }
+
+Authentication note:
+  The prompt did not include the existing MongoDB username/password.
+  Therefore final checks prove TLS transport and client certificate connectivity.
+  To prove authenticated command execution, rerun mongosh with the existing user and password.

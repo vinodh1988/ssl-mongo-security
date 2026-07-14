@@ -1,0 +1,36 @@
+=== Compass and application driver connections ===
+
+Compass direct:
+  Hostname: 18.61.157.150
+  Port: 27017
+  Authentication: Username/Password
+  Username: existing MongoDB user
+  Password: existing MongoDB password
+  Authentication Database: admin or the user's auth database
+  TLS/SSL: On
+  Certificate Authority: fresh-ssl-now\client-files\mongodb-ca.crt
+  Client Certificate and Key: fresh-ssl-now\client-files\windows-client.pem
+  Direct Connection: On
+
+Compass tunnel:
+  Hostname: localhost
+  Port: 27019
+  Same auth and TLS files
+  Allow invalid hostnames only for the tunnel test if hostname validation fails
+
+Node.js:
+  const client = new MongoClient(uri, {
+    tlsCAFile: "fresh-ssl-now/client-files/mongodb-ca.crt",
+    tlsCertificateKeyFile: "fresh-ssl-now/client-files/windows-client.pem",
+  });
+
+Python:
+  client = MongoClient(
+      uri,
+      tls=True,
+      tlsCAFile=r"fresh-ssl-now\client-files\mongodb-ca.crt",
+      tlsCertificateKeyFile=r"fresh-ssl-now\client-files\windows-client.pem",
+  )
+
+Expected:
+  Applications connect only when TLS options and CA/client PEM paths are correct.

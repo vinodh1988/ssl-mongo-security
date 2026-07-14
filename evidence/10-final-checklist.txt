@@ -1,0 +1,33 @@
+﻿=== Final SSL completion checklist ===
+
+Precheck:
+  SSH using D:\mongo.pem works.
+  Existing MongoDB admin user can authenticate.
+  mongod is active before changes.
+  /etc/mongod.conf is backed up.
+
+Certificates:
+  Private CA created.
+  Server certificate has SAN for 18.61.157.150.
+  Server PEM created.
+  Client certificate and client PEM created.
+  Private key files are protected.
+
+MongoDB:
+  mongod.conf has net.tls.mode requireTLS.
+  mongod restarts successfully.
+
+Connectivity:
+  Plain local connection fails.
+  Local TLS client certificate connection returns { ok: 1 }.
+  Remote direct Test-NetConnection succeeds if AWS SG is open.
+  Remote direct mongosh returns { ok: 1 }.
+  SSH tunnel mongosh returns { ok: 1 }.
+  Compass settings are documented.
+
+Evidence:
+  Outputs saved under fresh-ssl-now/evidence.
+  Screenshots generated under fresh-ssl-now/assets/screenshots.
+  Client files copied under fresh-ssl-now/client-files.
+  Secrets are masked or excluded.
+

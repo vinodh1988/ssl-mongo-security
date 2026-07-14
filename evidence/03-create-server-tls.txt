@@ -1,0 +1,34 @@
+=== Create CA and MongoDB server certificate ===
+
+Certificate directory:
+  sudo install -d -m 0750 -o mongodb -g mongodb /etc/mongodb/ssl
+  cd /etc/mongodb/ssl
+
+Create private CA:
+  sudo openssl genrsa -out mongodb-ca.key 4096
+  sudo openssl req -x509 -new -nodes -key mongodb-ca.key -sha256 -days 3650 -subj "/C=IN/ST=Training/L=Lab/O=MongoDB Course/OU=Fresh SSL/CN=Fresh MongoDB Training CA" -out mongodb-ca.crt
+
+Server SAN plan:
+  DNS.1 = server hostname
+  DNS.2 = localhost
+  IP.1 = 18.61.157.150
+  IP.2 = server private IP
+  IP.3 = 127.0.0.1
+
+Create server key and CSR:
+  sudo openssl genrsa -out mongodb-server.key 4096
+  sudo openssl req -new -key mongodb-server.key -out mongodb-server.csr -config /tmp/fresh-mongodb-server.cnf
+
+Sign server certificate:
+  sudo openssl x509 -req -in mongodb-server.csr -CA mongodb-ca.crt -CAkey mongodb-ca.key -CAcreateserial -out mongodb-server.crt -days 825 -sha256 -extensions req_ext -extfile /tmp/fresh-mongodb-server.cnf
+
+Create server PEM:
+  sudo sh -c "cat mongodb-server.crt mongodb-server.key > mongodb-server.pem"
+
+Verify:
+  openssl x509 -in mongodb-server.crt -noout -subject -issuer -dates -ext subjectAltName
+  openssl verify -CAfile mongodb-ca.crt mongodb-server.crt
+
+Expected:
+  Server certificate is signed by the fresh lab CA.
+  SAN includes 18.61.157.150 and 127.0.0.1.

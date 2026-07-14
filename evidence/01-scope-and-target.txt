@@ -1,0 +1,35 @@
+=== Fresh SSL now: single-node MongoDB target ===
+
+Target:
+  MongoDB public IP: 18.61.157.150
+  SSH key on Windows: D:\mongo.pem
+  SSH user: ubuntu
+  MongoDB port: 27017
+  Cluster type: single-node MongoDB deployment
+  Existing state: MongoDB installed and users already created
+
+Goal:
+  Add SSL/TLS security to the existing single-node MongoDB server.
+  Preserve existing MongoDB users and authentication.
+  Create a private CA, server certificate, and client certificate.
+  Configure mongod with requireTLS.
+  Verify local connectivity on the server.
+  Verify remote connectivity from Windows.
+  Provide Compass, mongosh, and driver connection examples.
+
+Final files expected on server:
+  /etc/mongodb/ssl/mongodb-ca.crt
+  /etc/mongodb/ssl/mongodb-ca.key
+  /etc/mongodb/ssl/mongodb-server.crt
+  /etc/mongodb/ssl/mongodb-server.key
+  /etc/mongodb/ssl/mongodb-server.pem
+  /etc/mongodb/ssl/windows-client.crt
+  /etc/mongodb/ssl/windows-client.key
+  /etc/mongodb/ssl/windows-client.pem
+
+Final files copied to Windows:
+  fresh-ssl-now\client-files\mongodb-ca.crt
+  fresh-ssl-now\client-files\windows-client.pem
+
+Safety:
+  Never publish private keys, combined PEM files, SSH keys, or MongoDB passwords.

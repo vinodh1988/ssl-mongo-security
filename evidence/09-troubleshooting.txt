@@ -1,0 +1,30 @@
+=== SSL/TLS troubleshooting ===
+
+connect ETIMEDOUT:
+  Port 27017 is blocked by AWS security group, Windows network, local firewall, or route.
+  Use Test-NetConnection and verify inbound rule from your public IP /32.
+
+certificate signed by unknown authority:
+  The client is not using the correct mongodb-ca.crt.
+  Use --tlsCAFile with the CA that signed mongodb-server.crt.
+
+Hostname/IP does not match certificate:
+  The URI host is not present in certificate SAN.
+  Regenerate the server cert with the exact IP/DNS used by clients.
+
+No SSL certificate provided by peer:
+  Server requires mutual TLS.
+  Add --tlsCertificateKeyFile windows-client.pem.
+
+Permission denied or cannot read PEM:
+  Fix ownership and mode:
+    sudo chown mongodb:mongodb /etc/mongodb/ssl/mongodb-server.pem
+    sudo chmod 0600 /etc/mongodb/ssl/mongodb-server.pem
+
+MongoDB fails to restart:
+  Check:
+    sudo journalctl -u mongod -n 100 --no-pager
+    sudo tail -n 100 /var/log/mongodb/mongod.log
+  Roll back:
+    sudo cp /etc/mongod.conf.before-fresh-ssl /etc/mongod.conf
+    sudo systemctl restart mongod

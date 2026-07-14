@@ -1,0 +1,29 @@
+=== Precheck before enabling SSL/TLS ===
+
+SSH:
+  ssh -i D:\mongo.pem ubuntu@18.61.157.150
+
+Server checks:
+  hostname -f
+  hostname -I
+  mongod --version
+  mongosh --version
+  openssl version
+  sudo systemctl status mongod --no-pager
+  sudo ss -lntp | grep 27017
+  sudo grep -n -A16 '^net:' /etc/mongod.conf
+  sudo grep -n -A10 '^security:' /etc/mongod.conf
+
+MongoDB checks:
+  mongosh --quiet -u <adminUser> -p '<password>' --authenticationDatabase admin --eval 'db.adminCommand({ ping: 1 })'
+  mongosh --quiet -u <adminUser> -p '<password>' --authenticationDatabase admin --eval 'db.getSiblingDB("admin").runCommand({ usersInfo: 1, showCredentials: false })'
+
+Backup config before changes:
+  sudo cp /etc/mongod.conf /etc/mongod.conf.before-fresh-ssl
+
+Expected:
+  SSH works.
+  mongod service is active.
+  MongoDB authentication works with an existing admin user.
+  OpenSSL is installed.
+  Current configuration is backed up.

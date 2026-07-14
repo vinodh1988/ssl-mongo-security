@@ -1,0 +1,18 @@
+=== Local connectivity checks on MongoDB server ===
+
+Plain connection should fail:
+  mongosh --host 127.0.0.1 -u <adminUser> -p '<password>' --authenticationDatabase admin --eval 'db.adminCommand({ ping: 1 })'
+
+TLS with CA only may fail if mutual TLS is enabled:
+  mongosh --tls --tlsCAFile /etc/mongodb/ssl/mongodb-ca.crt --host 127.0.0.1 -u <adminUser> -p '<password>' --authenticationDatabase admin --eval 'db.adminCommand({ ping: 1 })'
+
+TLS with client certificate should succeed:
+  mongosh --tls --tlsCAFile /etc/mongodb/ssl/mongodb-ca.crt --tlsCertificateKeyFile /etc/mongodb/ssl/windows-client.pem --host 127.0.0.1 -u <adminUser> -p '<password>' --authenticationDatabase admin --eval 'printjson(db.adminCommand({ ping: 1 }))'
+
+Expected:
+  Plain connection fails because requireTLS is active.
+  TLS with client certificate returns { ok: 1 }.
+  MongoDB logs show accepted TLS connections and no repeated certificate errors.
+
+Optional local host check:
+  openssl s_client -connect 127.0.0.1:27017 -CAfile /etc/mongodb/ssl/mongodb-ca.crt -cert /etc/mongodb/ssl/windows-client.crt -key /etc/mongodb/ssl/windows-client.key -brief

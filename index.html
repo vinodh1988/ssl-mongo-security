@@ -1,0 +1,516 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fresh SSL Now - Single Node MongoDB TLS Manual</title>
+  <style>
+    :root {
+      --ink: #102027;
+      --muted: #5f6f75;
+      --line: #d9e4df;
+      --green: #00684a;
+      --leaf: #00a35c;
+      --mint: #e9f7ef;
+      --amber: #b86500;
+      --red: #b42318;
+      --blue: #2454d6;
+      --code: #061621;
+      --panel: #fbfdfa;
+      --shadow: 0 12px 38px rgba(16, 32, 39, 0.11);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; color: var(--ink); background: #eef7f1; line-height: 1.58; }
+    a { color: var(--green); text-decoration-thickness: 0.08em; text-underline-offset: 0.18em; }
+    .page { max-width: 1220px; margin: 0 auto; padding: 28px; }
+    .cover {
+      min-height: 84vh;
+      display: grid;
+      align-content: center;
+      gap: 24px;
+      padding: 54px;
+      color: #fff;
+      background:
+        linear-gradient(135deg, rgba(0, 104, 74, 0.96), rgba(6, 22, 33, 0.94)),
+        linear-gradient(45deg, #e9f7ef, #fff);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .cover::after {
+      content: "";
+      position: absolute;
+      right: -110px;
+      bottom: -150px;
+      width: 420px;
+      height: 420px;
+      border: 42px solid rgba(0, 237, 100, 0.2);
+      border-radius: 50%;
+    }
+    .logo-row { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; position: relative; z-index: 1; }
+    .logo-row img { max-height: 62px; max-width: 240px; background: #fff; border-radius: 8px; padding: 12px 16px; }
+    .cover h1 { font-size: clamp(2.5rem, 6vw, 5.15rem); line-height: 0.98; margin: 12px 0 0; letter-spacing: 0; max-width: 1040px; position: relative; z-index: 1; }
+    .subtitle { font-size: clamp(1.12rem, 2vw, 1.52rem); color: #d8f5e4; max-width: 950px; position: relative; z-index: 1; }
+    .cover-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 22px; position: relative; z-index: 1; }
+    .cover-meta div { border: 1px solid rgba(255,255,255,0.22); border-radius: 8px; padding: 14px; background: rgba(255,255,255,0.08); }
+    .cover-meta strong { display: block; color: #00ed64; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+    .manual { display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 26px; align-items: start; margin-top: 28px; }
+    .toc { position: sticky; top: 16px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 18px; box-shadow: var(--shadow); max-height: calc(100vh - 32px); overflow: auto; }
+    .toc h2 { font-size: 1rem; margin: 0 0 10px; color: var(--green); }
+    .toc ol { margin: 0; padding-left: 1.25rem; font-size: 0.93rem; }
+    .toc li + li { margin-top: 8px; }
+    .content { display: grid; gap: 22px; }
+    section { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 30px; box-shadow: var(--shadow); }
+    h2 { font-size: clamp(1.85rem, 3vw, 3rem); line-height: 1.05; margin: 0 0 16px; letter-spacing: 0; }
+    h3 { font-size: 1.34rem; margin: 26px 0 10px; color: var(--green); }
+    h4 { margin: 18px 0 8px; font-size: 1.06rem; }
+    p { margin: 0 0 14px; }
+    ul, ol { margin-top: 0; padding-left: 1.4rem; }
+    li + li { margin-top: 8px; }
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.95rem; }
+    th, td { border: 1px solid var(--line); padding: 11px 12px; vertical-align: top; text-align: left; }
+    th { background: var(--mint); color: var(--green); }
+    code { font-family: "Cascadia Code", Consolas, monospace; color: #003c2c; background: var(--mint); border-radius: 5px; padding: 0.12em 0.35em; overflow-wrap: anywhere; }
+    pre { background: var(--code); color: #d8f5e4; border-radius: 8px; padding: 16px 18px; overflow: auto; border: 1px solid #12313d; font-size: 0.92rem; line-height: 1.5; margin: 12px 0; }
+    pre code { color: inherit; background: transparent; padding: 0; border-radius: 0; }
+    .eyebrow { color: var(--green); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 850; font-size: 0.78rem; margin-bottom: 10px; }
+    .lead { color: var(--muted); font-size: 1.12rem; }
+    .callout { border-left: 5px solid var(--green); background: #f7fbf8; padding: 16px 18px; border-radius: 8px; margin: 18px 0; }
+    .success { border-left-color: var(--leaf); background: #f0fbf4; }
+    .warning { border-left-color: var(--amber); background: #fff8ec; }
+    .danger { border-left-color: var(--red); background: #fff4f2; }
+    .info-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 18px 0; }
+    .info-card { border: 1px solid var(--line); border-radius: 8px; padding: 16px; background: var(--panel); }
+    .info-card strong { color: var(--green); display: block; margin-bottom: 6px; }
+    .step { border: 1px solid var(--line); border-radius: 8px; padding: 18px; margin: 16px 0; background: #fff; }
+    .step h4 { display: flex; align-items: center; gap: 10px; margin-top: 0; }
+    .num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; background: var(--green); color: #fff; font-size: 0.9rem; flex: 0 0 auto; }
+    .diagram { border: 1px solid var(--line); border-radius: 8px; padding: 18px; background: #f8fcf9; margin: 18px 0 22px; overflow: auto; }
+    .diagram-title { color: var(--green); font-weight: 850; margin-bottom: 14px; }
+    .flow { display: grid; gap: 14px; min-width: 720px; }
+    .row { display: flex; align-items: stretch; gap: 14px; }
+    .node { min-width: 180px; border: 2px solid var(--green); border-radius: 8px; padding: 12px; background: #fff; box-shadow: 0 6px 18px rgba(16,32,39,0.08); }
+    .node strong { display: block; color: var(--green); margin-bottom: 4px; }
+    .node.primary { border-color: var(--leaf); background: #f0fbf4; }
+    .node.client { border-color: var(--blue); }
+    .node.warn { border-color: var(--amber); background: #fffaf0; }
+    .arrow { display: grid; place-items: center; color: var(--green); font-weight: 900; min-width: 38px; font-size: 1.5rem; }
+    .caption { color: var(--muted); font-size: 0.92rem; padding: 10px 12px; background: #f7fbf8; border-top: 1px solid var(--line); }
+    .screenshot { margin: 16px 0 24px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #061621; }
+    .screenshot img { width: 100%; display: block; }
+    footer { color: var(--muted); text-align: center; padding: 24px 0 8px; font-size: 0.9rem; }
+    @media (max-width: 960px) {
+      .page { padding: 14px; }
+      .cover { padding: 32px 24px; min-height: auto; }
+      .cover-meta, .info-grid { grid-template-columns: 1fr; }
+      .manual { grid-template-columns: 1fr; }
+      .toc { position: static; max-height: none; }
+      section { padding: 22px; }
+    }
+    @page { size: A4; margin: 14mm; }
+    @media print {
+      body { background: #fff; color: #000; font-size: 10.5pt; }
+      .page { max-width: none; padding: 0; }
+      .cover { min-height: 255mm; box-shadow: none; border-radius: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .manual { display: block; margin-top: 0; }
+      .toc { position: static; box-shadow: none; page-break-after: always; }
+      section { box-shadow: none; border: 0; border-radius: 0; padding: 0; margin: 0 0 18px; }
+      pre { white-space: pre-wrap; word-break: break-word; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .diagram, .screenshot { break-inside: avoid; }
+      footer { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="cover">
+      <div class="logo-row">
+        <img src="../day-01-mongodb-administration-fundamentals/slideshow/assets/mongodb-logo.png" alt="MongoDB logo">
+        <img src="../day-01-mongodb-administration-fundamentals/slideshow/assets/ubuntu-logo.png" alt="Ubuntu logo">
+      </div>
+      <div>
+        <p class="eyebrow" style="color:#00ed64">Fresh SSL Now</p>
+        <h1>Single Node MongoDB SSL/TLS Security Manual</h1>
+        <p class="subtitle">A complete fresh workflow for adding SSL/TLS to an existing single-node MongoDB server at 18.61.157.150 using D:\mongo.pem, existing MongoDB users, a private CA, server certificate, client certificate, local verification, remote verification, Compass, and application clients.</p>
+      </div>
+      <div class="cover-meta">
+        <div><strong>Host</strong>18.61.157.150</div>
+        <div><strong>SSH key</strong>D:\mongo.pem</div>
+        <div><strong>Topology</strong>Single node</div>
+        <div><strong>TLS</strong>requireTLS</div>
+      </div>
+    </header>
+
+    <div class="manual">
+      <aside class="toc">
+        <h2>Chapters</h2>
+        <ol>
+          <li><a href="#scope">Scope</a></li>
+          <li><a href="#precheck">Precheck</a></li>
+          <li><a href="#server-cert">Server TLS</a></li>
+          <li><a href="#client-cert">Client Certificate</a></li>
+          <li><a href="#mongod">MongoDB Config</a></li>
+          <li><a href="#local">Local Connectivity</a></li>
+          <li><a href="#remote">Remote Connectivity</a></li>
+          <li><a href="#compass">Compass and Drivers</a></li>
+          <li><a href="#troubleshooting">Troubleshooting</a></li>
+          <li><a href="#checklist">Final Checklist</a></li>
+          <li><a href="#live-results">Live Verification</a></li>
+          <li><a href="#scripts">Scripts and Evidence</a></li>
+        </ol>
+      </aside>
+
+      <main class="content">
+        <section id="scope">
+          <p class="eyebrow">Scope</p>
+          <h2>Target and Final Outcome</h2>
+          <p class="lead">This module documents a fresh SSL/TLS implementation for a single-node MongoDB server that already has users created. The workflow keeps existing users and adds transport security around them.</p>
+          <div class="screenshot">
+            <img src="assets/screenshots/01-scope-and-target.png" alt="Fresh SSL target and scope">
+            <div class="caption">Target server, SSH key, expected certificate files, and safety rules.</div>
+          </div>
+          <div class="info-grid">
+            <div class="info-card"><strong>Server</strong><code>18.61.157.150</code></div>
+            <div class="info-card"><strong>SSH Key</strong><code>D:\mongo.pem</code></div>
+            <div class="info-card"><strong>MongoDB</strong>Existing users remain active; clients connect with TLS.</div>
+          </div>
+          <div class="diagram">
+            <div class="diagram-title">Fresh Single-node SSL Design</div>
+            <div class="flow">
+              <div class="row">
+                <div class="node warn"><strong>Fresh CA</strong>Signs server cert<br>Signs client cert</div>
+                <div class="arrow">-&gt;</div>
+                <div class="node primary"><strong>MongoDB Server</strong>18.61.157.150<br><code>requireTLS</code></div>
+                <div class="arrow">&lt;-&gt;</div>
+                <div class="node client"><strong>Remote Client</strong><code>mongodb-ca.crt</code><br><code>windows-client.pem</code></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="precheck">
+          <p class="eyebrow">Step 1</p>
+          <h2>Precheck Existing MongoDB and Users</h2>
+          <p>Before changing TLS, confirm SSH works, MongoDB is active, OpenSSL exists, and at least one existing admin user can authenticate.</p>
+          <div class="screenshot">
+            <img src="assets/screenshots/02-precheck.png" alt="Fresh SSL precheck">
+            <div class="caption">SSH, MongoDB service, OpenSSL, config backup, and existing user authentication checks.</div>
+          </div>
+          <h3>SSH and Host Checks</h3>
+          <pre><code>ssh -i D:\mongo.pem ubuntu@18.61.157.150
+hostname -f
+hostname -I
+mongod --version
+mongosh --version
+openssl version
+sudo systemctl status mongod --no-pager
+sudo ss -lntp | grep 27017</code></pre>
+          <h3>Existing User Check</h3>
+          <pre><code>mongosh --quiet \
+  -u &lt;adminUser&gt; -p '&lt;password&gt;' --authenticationDatabase admin \
+  --eval 'printjson(db.adminCommand({ ping: 1 }))'</code></pre>
+          <h3>Back Up Config</h3>
+          <pre><code>sudo cp /etc/mongod.conf /etc/mongod.conf.before-fresh-ssl</code></pre>
+        </section>
+
+        <section id="server-cert">
+          <p class="eyebrow">Step 2</p>
+          <h2>Create the CA and Server Certificate</h2>
+          <p>The MongoDB server needs a certificate whose SAN includes the public IP <code>18.61.157.150</code>, the private IP, and localhost.</p>
+          <div class="screenshot">
+            <img src="assets/screenshots/03-create-server-tls.png" alt="Create fresh server TLS certificate">
+            <div class="caption">Fresh CA creation, server SAN plan, server key, CSR, signed certificate, PEM, and verification.</div>
+          </div>
+          <h3>Create CA</h3>
+          <pre><code>sudo install -d -m 0750 -o mongodb -g mongodb /etc/mongodb/ssl
+cd /etc/mongodb/ssl
+
+sudo openssl genrsa -out mongodb-ca.key 4096
+sudo openssl req -x509 -new -nodes \
+  -key mongodb-ca.key \
+  -sha256 -days 3650 \
+  -subj "/C=IN/ST=Training/L=Lab/O=MongoDB Course/OU=Fresh SSL/CN=Fresh MongoDB Training CA" \
+  -out mongodb-ca.crt</code></pre>
+          <h3>Create Server SAN Config</h3>
+          <pre><code>PUBLIC_IP="18.61.157.150"
+PRIVATE_IP="$(hostname -I | awk '{print $1}')"
+DNS_NAME="$(hostname -f 2&gt;/dev/null || hostname)"
+
+cat &gt;/tmp/fresh-mongodb-server.cnf &lt;&lt;EOF
+[ req ]
+default_bits = 4096
+prompt = no
+default_md = sha256
+distinguished_name = dn
+req_extensions = req_ext
+
+[ dn ]
+C = IN
+ST = Training
+L = Lab
+O = MongoDB Course
+OU = Fresh SSL Server
+CN = ${DNS_NAME}
+
+[ req_ext ]
+subjectAltName = @alt_names
+
+[ alt_names ]
+DNS.1 = ${DNS_NAME}
+DNS.2 = localhost
+IP.1 = ${PUBLIC_IP}
+IP.2 = ${PRIVATE_IP}
+IP.3 = 127.0.0.1
+EOF</code></pre>
+          <h3>Create Server Key, Certificate, and PEM</h3>
+          <pre><code>sudo openssl genrsa -out mongodb-server.key 4096
+sudo openssl req -new -key mongodb-server.key -out mongodb-server.csr -config /tmp/fresh-mongodb-server.cnf
+sudo openssl x509 -req \
+  -in mongodb-server.csr \
+  -CA mongodb-ca.crt \
+  -CAkey mongodb-ca.key \
+  -CAcreateserial \
+  -out mongodb-server.crt \
+  -days 825 -sha256 \
+  -extensions req_ext \
+  -extfile /tmp/fresh-mongodb-server.cnf
+sudo sh -c "cat mongodb-server.crt mongodb-server.key &gt; mongodb-server.pem"</code></pre>
+        </section>
+
+        <section id="client-cert">
+          <p class="eyebrow">Step 3</p>
+          <h2>Create the Windows Client Certificate</h2>
+          <p>For mutual TLS, the remote client must present a CA-signed client certificate. This workflow creates <code>windows-client.pem</code>.</p>
+          <div class="screenshot">
+            <img src="assets/screenshots/04-create-client-cert.png" alt="Create fresh client certificate">
+            <div class="caption">Client key, CSR, signed certificate, PEM creation, permissions, verification, and copy paths.</div>
+          </div>
+          <pre><code>cd /etc/mongodb/ssl
+sudo openssl genrsa -out windows-client.key 4096
+sudo openssl req -new \
+  -key windows-client.key \
+  -out windows-client.csr \
+  -subj "/C=IN/ST=Training/L=Lab/O=MongoDB Course/OU=Client/CN=windows-client"
+
+sudo openssl x509 -req \
+  -in windows-client.csr \
+  -CA mongodb-ca.crt \
+  -CAkey mongodb-ca.key \
+  -CAcreateserial \
+  -out windows-client.crt \
+  -days 825 -sha256
+
+sudo sh -c "cat windows-client.crt windows-client.key &gt; windows-client.pem"</code></pre>
+          <h3>Verify Client Certificate</h3>
+          <pre><code>openssl x509 -in windows-client.crt -noout -subject -issuer -dates
+openssl verify -CAfile mongodb-ca.crt windows-client.crt</code></pre>
+        </section>
+
+        <section id="mongod">
+          <p class="eyebrow">Step 4</p>
+          <h2>Configure MongoDB for SSL/TLS</h2>
+          <p>Set file permissions, update <code>/etc/mongod.conf</code>, validate config syntax, and restart MongoDB.</p>
+          <div class="screenshot">
+            <img src="assets/screenshots/05-mongod-config.png" alt="MongoDB fresh TLS config">
+            <div class="caption">TLS config block, restart steps, rollback command, and what each TLS option means.</div>
+          </div>
+          <h3>Permissions</h3>
+          <pre><code>sudo chown -R mongodb:mongodb /etc/mongodb/ssl
+sudo chmod 0750 /etc/mongodb/ssl
+sudo chmod 0644 /etc/mongodb/ssl/mongodb-ca.crt /etc/mongodb/ssl/mongodb-server.crt /etc/mongodb/ssl/windows-client.crt
+sudo chmod 0600 /etc/mongodb/ssl/mongodb-ca.key /etc/mongodb/ssl/mongodb-server.key /etc/mongodb/ssl/mongodb-server.pem /etc/mongodb/ssl/windows-client.key /etc/mongodb/ssl/windows-client.pem</code></pre>
+          <h3>Config Block</h3>
+          <pre><code>net:
+  port: 27017
+  bindIp: 127.0.0.1,&lt;private-ip&gt;
+  tls:
+    mode: requireTLS
+    certificateKeyFile: /etc/mongodb/ssl/mongodb-server.pem
+    CAFile: /etc/mongodb/ssl/mongodb-ca.crt
+    allowConnectionsWithoutCertificates: false</code></pre>
+          <h3>Validate and Restart</h3>
+          <pre><code>sudo systemctl restart mongod
+sudo systemctl status mongod --no-pager
+sudo tail -n 80 /var/log/mongodb/mongod.log</code></pre>
+        </section>
+
+        <section id="local">
+          <p class="eyebrow">Step 5</p>
+          <h2>Check Local Connectivity</h2>
+          <p>Run these checks on the MongoDB server. Plain connection should fail after TLS is enabled, and TLS with the client PEM should succeed.</p>
+          <div class="screenshot">
+            <img src="assets/screenshots/06-local-connectivity.png" alt="Fresh SSL local connectivity checks">
+            <div class="caption">Local plain failure, TLS mutual certificate success, certificate details, and optional OpenSSL check.</div>
+          </div>
+          <h3>Plain Connection Should Fail</h3>
+          <pre><code>mongosh --host 127.0.0.1 \
+  -u &lt;adminUser&gt; -p '&lt;password&gt;' --authenticationDatabase admin \
+  --eval 'db.adminCommand({ ping: 1 })'</code></pre>
+          <h3>TLS With Client Certificate Should Succeed</h3>
+          <pre><code>mongosh --tls \
+  --tlsCAFile /etc/mongodb/ssl/mongodb-ca.crt \
+  --tlsCertificateKeyFile /etc/mongodb/ssl/windows-client.pem \
+  --host 127.0.0.1 \
+  -u &lt;adminUser&gt; -p '&lt;password&gt;' --authenticationDatabase admin \
+  --eval 'printjson(db.adminCommand({ ping: 1 }))'</code></pre>
+        </section>
+
+        <section id="remote">
+          <p class="eyebrow">Step 6</p>
+          <h2>Check Remote Connectivity</h2>
+          <p>Copy the CA and client PEM to Windows, then test direct and tunnel-based remote connectivity.</p>
+          <div class="screenshot">
+            <img src="assets/screenshots/07-remote-connectivity.png" alt="Fresh SSL remote connectivity checks">
+            <div class="caption">Windows network check, direct TLS connection, SSH tunnel fallback, and expected results.</div>
+          </div>
+          <h3>Create Local Client File Folder</h3>
+          <pre><code>New-Item -ItemType Directory -Force .\fresh-ssl-now\client-files</code></pre>
+          <h3>Copy Client Files</h3>
+          <pre><code>scp -i D:\mongo.pem ubuntu@18.61.157.150:/tmp/fresh-ssl-client/mongodb-ca.crt .\fresh-ssl-now\client-files\mongodb-ca.crt
+scp -i D:\mongo.pem ubuntu@18.61.157.150:/tmp/fresh-ssl-client/windows-client.pem .\fresh-ssl-now\client-files\windows-client.pem</code></pre>
+          <h3>Direct Remote Check</h3>
+          <pre><code>Test-NetConnection 18.61.157.150 -Port 27017
+
+mongosh "mongodb://&lt;adminUser&gt;:&lt;password&gt;@18.61.157.150:27017/admin?tls=true&amp;authSource=admin&amp;directConnection=true&amp;serverSelectionTimeoutMS=10000" ^
+  --tlsCAFile ".\fresh-ssl-now\client-files\mongodb-ca.crt" ^
+  --tlsCertificateKeyFile ".\fresh-ssl-now\client-files\windows-client.pem" ^
+  --eval "db.adminCommand({ ping: 1 })"</code></pre>
+          <h3>SSH Tunnel Fallback</h3>
+          <pre><code>ssh -i D:\mongo.pem -o ExitOnForwardFailure=yes -N -L 27019:127.0.0.1:27017 ubuntu@18.61.157.150
+
+mongosh "mongodb://&lt;adminUser&gt;:&lt;password&gt;@localhost:27019/admin?tls=true&amp;authSource=admin&amp;directConnection=true&amp;serverSelectionTimeoutMS=10000" ^
+  --tlsCAFile ".\fresh-ssl-now\client-files\mongodb-ca.crt" ^
+  --tlsCertificateKeyFile ".\fresh-ssl-now\client-files\windows-client.pem" ^
+  --tlsAllowInvalidHostnames ^
+  --eval "db.adminCommand({ ping: 1 })"</code></pre>
+        </section>
+
+        <section id="compass">
+          <p class="eyebrow">Step 7</p>
+          <h2>Compass and Application Driver Setup</h2>
+          <div class="screenshot">
+            <img src="assets/screenshots/08-compass-and-drivers.png" alt="Fresh SSL Compass and driver settings">
+            <div class="caption">Compass, Node.js, and Python TLS configuration details.</div>
+          </div>
+          <table>
+            <thead><tr><th>Compass Field</th><th>Value</th></tr></thead>
+            <tbody>
+              <tr><td>Hostname</td><td><code>18.61.157.150</code> direct, or <code>localhost</code> tunnel.</td></tr>
+              <tr><td>Port</td><td><code>27017</code> direct, or <code>27019</code> tunnel.</td></tr>
+              <tr><td>Authentication</td><td>Username/Password using the existing MongoDB user.</td></tr>
+              <tr><td>Authentication database</td><td><code>admin</code> or the database where the user was created.</td></tr>
+              <tr><td>TLS/SSL</td><td>On.</td></tr>
+              <tr><td>CA file</td><td><code>fresh-ssl-now\client-files\mongodb-ca.crt</code>.</td></tr>
+              <tr><td>Client certificate/key</td><td><code>fresh-ssl-now\client-files\windows-client.pem</code>.</td></tr>
+              <tr><td>Direct connection</td><td>On for single-node connection.</td></tr>
+            </tbody>
+          </table>
+          <h3>Node.js Pattern</h3>
+          <pre><code>const client = new MongoClient(uri, {
+  tlsCAFile: "fresh-ssl-now/client-files/mongodb-ca.crt",
+  tlsCertificateKeyFile: "fresh-ssl-now/client-files/windows-client.pem",
+});</code></pre>
+          <h3>Python Pattern</h3>
+          <pre><code>client = MongoClient(
+    uri,
+    tls=True,
+    tlsCAFile=r"fresh-ssl-now\client-files\mongodb-ca.crt",
+    tlsCertificateKeyFile=r"fresh-ssl-now\client-files\windows-client.pem",
+)</code></pre>
+        </section>
+
+        <section id="troubleshooting">
+          <p class="eyebrow">Step 8</p>
+          <h2>Troubleshooting</h2>
+          <div class="screenshot">
+            <img src="assets/screenshots/09-troubleshooting.png" alt="Fresh SSL troubleshooting">
+            <div class="caption">Common TLS errors, causes, and fixes for this single-node deployment.</div>
+          </div>
+          <table>
+            <thead><tr><th>Symptom</th><th>Likely Cause</th><th>Fix</th></tr></thead>
+            <tbody>
+              <tr><td><code>connect ETIMEDOUT</code></td><td>AWS security group or route blocks port <code>27017</code>.</td><td>Allow only your public IP <code>/32</code>, or use SSH tunnel.</td></tr>
+              <tr><td><code>certificate signed by unknown authority</code></td><td>Wrong or missing CA file.</td><td>Use the copied <code>mongodb-ca.crt</code>.</td></tr>
+              <tr><td>Hostname mismatch</td><td>SAN does not include the URI host.</td><td>Regenerate server certificate with <code>18.61.157.150</code>.</td></tr>
+              <tr><td><code>No SSL certificate provided by peer</code></td><td>Mutual TLS is enabled.</td><td>Use <code>--tlsCertificateKeyFile windows-client.pem</code>.</td></tr>
+              <tr><td>MongoDB will not restart</td><td>Bad YAML, wrong path, or unreadable PEM.</td><td>Check logs and roll back <code>/etc/mongod.conf.before-fresh-ssl</code>.</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="checklist">
+          <p class="eyebrow">Step 9</p>
+          <h2>Final Checklist</h2>
+          <div class="screenshot">
+            <img src="assets/screenshots/10-final-checklist.png" alt="Fresh SSL final checklist">
+            <div class="caption">The final completion checklist for certificates, config, local checks, remote checks, and evidence.</div>
+          </div>
+          <ol>
+            <li>SSH works with <code>D:\mongo.pem</code>.</li>
+            <li>Existing MongoDB user authenticates before TLS changes.</li>
+            <li><code>/etc/mongod.conf</code> is backed up.</li>
+            <li>Fresh CA and server certificate are created.</li>
+            <li>Server certificate SAN includes <code>18.61.157.150</code>.</li>
+            <li>Client certificate and <code>windows-client.pem</code> are created.</li>
+            <li><code>mongod.conf</code> has <code>net.tls.mode: requireTLS</code>.</li>
+            <li>Plain local connection fails.</li>
+            <li>Local TLS client certificate connection returns <code>{ ok: 1 }</code>.</li>
+            <li>Remote direct or SSH tunnel connection returns <code>{ ok: 1 }</code>.</li>
+          </ol>
+        </section>
+
+
+        <section id="live-results">
+          <p class="eyebrow">Verified</p>
+          <h2>Live Verification Results</h2>
+          <p>The SSL/TLS workflow was applied on <code>18.61.157.150</code>. Because the prompt did not include the existing MongoDB username/password, the final checks verify transport and client-certificate connectivity. Authenticated <code>ping</code> can be rerun with the existing user credentials.</p>
+          <div class="screenshot">
+            <img src="assets/screenshots/11-live-verification-results.png" alt="Fresh SSL live verification results">
+            <div class="caption">Live server results: SSH reached, MongoDB 8.0.26 active, certificates created, SAN verified, MongoDB restarted, local TLS succeeded, remote TLS succeeded.</div>
+          </div>
+          <ul>
+            <li>SSH to <code>18.61.157.150</code> worked with <code>D:\mongo.pem</code>.</li>
+            <li>MongoDB restarted successfully with <code>net.tls.mode: requireTLS</code>.</li>
+            <li>Plain local MongoDB connection failed after TLS was enabled.</li>
+            <li>Local TLS connection with <code>windows-client.pem</code> returned <code>ok: 1</code>.</li>
+            <li>Remote TCP check to <code>18.61.157.150:27017</code> returned <code>TcpTestSucceeded: True</code>.</li>
+            <li>Remote Windows <code>mongosh</code> TLS client-certificate connection returned <code>ok: 1</code>.</li>
+          </ul>
+        </section>
+        <section id="scripts">
+          <p class="eyebrow">Files</p>
+          <h2>Scripts and Evidence Map</h2>
+          <table>
+            <thead><tr><th>File</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td><code>evidence/precheck-fresh-ssl.sh</code></td><td>Server precheck and config backup.</td></tr>
+              <tr><td><code>evidence/setup-fresh-ssl.sh</code></td><td>Creates CA, server cert, client cert, configures TLS, restarts MongoDB.</td></tr>
+              <tr><td><code>evidence/verify-local-fresh-ssl.sh</code></td><td>Local plain/TLS verification on the MongoDB server.</td></tr>
+              <tr><td><code>evidence/verify-remote-fresh-ssl.ps1</code></td><td>Windows remote network and mongosh verification.</td></tr>
+              <tr><td><code>evidence/*.txt</code></td><td>Segment-wise instructions and evidence notes.</td></tr>
+              <tr><td><code>client-files/mongodb-ca.crt</code></td><td>Copied CA certificate for remote clients.</td></tr>
+              <tr><td><code>client-files/windows-client.pem</code></td><td>Copied client certificate/key PEM for remote clients; keep private.</td></tr>
+              <tr><td><code>evidence/11-live-verification-results.txt</code></td><td>Actual live verification results from this run.</td></tr>
+              <tr><td><code>assets/screenshots/*.png</code></td><td>Generated screenshot panels for each major step.</td></tr>
+            </tbody>
+          </table>
+          <h3>Recommended Execution Order</h3>
+          <pre><code>scp -i D:\mongo.pem .\fresh-ssl-now\evidence\precheck-fresh-ssl.sh ubuntu@18.61.157.150:/tmp/
+scp -i D:\mongo.pem .\fresh-ssl-now\evidence\setup-fresh-ssl.sh ubuntu@18.61.157.150:/tmp/
+scp -i D:\mongo.pem .\fresh-ssl-now\evidence\verify-local-fresh-ssl.sh ubuntu@18.61.157.150:/tmp/
+
+ssh -i D:\mongo.pem ubuntu@18.61.157.150
+ADMIN_USER=&lt;adminUser&gt; ADMIN_PASS='&lt;password&gt;' bash /tmp/precheck-fresh-ssl.sh
+PUBLIC_IP=18.61.157.150 bash /tmp/setup-fresh-ssl.sh
+ADMIN_USER=&lt;adminUser&gt; ADMIN_PASS='&lt;password&gt;' bash /tmp/verify-local-fresh-ssl.sh</code></pre>
+        </section>
+      </main>
+    </div>
+    <footer>Fresh SSL now - single-node MongoDB TLS documentation</footer>
+  </div>
+</body>
+</html>
+
